@@ -61,3 +61,114 @@ body {
     gap: 9px;
   }
 }
+
+
+/* Consistent soft borders and separated surfaces across the whole store */
+:root {
+  background: #f8f1f4;
+}
+
+body,
+.app {
+  background: #f8f1f4;
+}
+
+.topbar {
+  border-bottom: 1px solid #e6d3dc;
+}
+
+.hero {
+  border: 1px solid #dfc4cf;
+  box-shadow: 0 4px 16px rgba(91, 54, 70, 0.05);
+}
+
+.section {
+  border-radius: 16px;
+}
+
+.product,
+.loginbox,
+.empty,
+.panel,
+.stats div,
+.search,
+.choices label,
+.cartitem,
+.modal {
+  border: 1px solid #e4cfd9;
+}
+
+.product,
+.loginbox,
+.empty,
+.search,
+.choices label {
+  box-shadow: 0 2px 9px rgba(91, 54, 70, 0.045);
+}
+
+.stats div {
+  background: #fff9fc;
+  border-radius: 12px;
+  box-shadow: 0 2px 9px rgba(91, 54, 70, 0.045);
+}
+
+.panel {
+  background: #f2e8ed;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(91, 54, 70, 0.045);
+}
+
+.manage-row {
+  border-top: 1px solid #e5d4dc;
+}
+
+.order {
+  border: 1px solid #e5d3dc;
+  border-radius: 11px;
+  background: #fff;
+  margin: 11px 0;
+  padding: 15px;
+}
+
+.orderhead select,
+input,
+textarea,
+select {
+  border-color: #ddc7d1;
+}
+
+.modal {
+  border-left: 1px solid #dfc8d2;
+  box-shadow: -8px 0 24px rgba(55, 31, 42, 0.08);
+}
+
+.cartitem {
+  border-width: 0 0 1px;
+}
+
+footer {
+  border-top: 1px solid #e7d6de;
+  background: #f4eaf0;
+}
+
+@media (max-width: 650px) {
+  .stats div {
+    padding: 12px;
+    border-radius: 10px;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+
+  .product,
+  .loginbox,
+  .empty {
+    border-radius: 12px;
+  }
+
+  .order {
+    padding: 13px;
+    margin: 10px 0;
+  }
+}
