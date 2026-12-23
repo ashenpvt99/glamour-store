@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import {
   ShoppingBag, Search, ShoppingCart, Store, Package,
@@ -202,6 +202,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState('');
   const [showCheckout, setShowCheckout] = useState(false);
+  const checkoutHistoryOpenRef = useRef(false);
   const [owner, setOwner] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loginEmail, setLoginEmail] = useState('');
@@ -262,8 +263,33 @@ export default function App() {
 
   const configured = !!supabase;
 
+  function openCheckout() {
+    if (!checkoutHistoryOpenRef.current) {
+      window.history.pushState(
+        { ...(window.history.state || {}), glamourCheckout: true },
+        '',
+        window.location.href
+      );
+      checkoutHistoryOpenRef.current = true;
+    }
+    setShowCheckout(true);
+  }
+
+  function closeCheckout() {
+    if (checkoutHistoryOpenRef.current) {
+      checkoutHistoryOpenRef.current = false;
+      window.history.back();
+    }
+    setShowCheckout(false);
+  }
+
   function navigateTo(nextTab) {
     const nextPath = nextTab === 'dashboard' ? '/admin' : nextTab === 'tracking' ? '/tracking' : '/';
+    if (checkoutHistoryOpenRef.current) {
+      checkoutHistoryOpenRef.current = false;
+      window.history.replaceState({}, '', window.location.href);
+      setShowCheckout(false);
+    }
     if (window.location.pathname !== nextPath) window.history.pushState({}, '', nextPath);
     setTab(nextTab);
     setNotice('');
@@ -272,6 +298,12 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
+      if (checkoutHistoryOpenRef.current) {
+        checkoutHistoryOpenRef.current = false;
+        setShowCheckout(false);
+        return;
+      }
+
       const path = window.location.pathname.replace(/\/+$/, '') || '/';
       setTab(path === '/admin' ? 'dashboard' : path === '/tracking' ? 'tracking' : 'shop');
       setNotice('');
@@ -620,7 +652,7 @@ export default function App() {
       );
 
       setCart([]);
-      setShowCheckout(false);
+      closeCheckout();
       setForm({
         name: '', phone: '', address: '',
         delivery: 'post', payment: 'cod', note: ''
@@ -1241,7 +1273,7 @@ export default function App() {
             <Store size={17} /> Shop
           </button>
 
-          <button className="nav cartnav" onClick={() => setShowCheckout(true)}>
+          <button className="nav cartnav" onClick={openCheckout}>
             <ShoppingCart size={17} /> Cart <i>{cartCount}</i>
           </button>
 
@@ -2259,11 +2291,11 @@ export default function App() {
       )}
 
       {showCheckout && (
-        <div className="modalback" onClick={() => setShowCheckout(false)}>
+        <div className="modalback" onClick={closeCheckout}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modalhead">
               <h2>Your cart</h2>
-              <button onClick={() => setShowCheckout(false)}><X /></button>
+              <button onClick={closeCheckout}><X /></button>
             </div>
 
             {cart.length === 0 ? (
