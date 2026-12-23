@@ -661,7 +661,7 @@ export default function App() {
       await loadProducts();
 
       setNotice(
-        `Order placed! Your order number is ${order.id.slice(0, 8).toUpperCase()}. Stock updated successfully.`
+        `Order placed! Your order number is ${order.order_code || order.id.slice(0, 8).toUpperCase()}.`
       );
     } catch (err) {
       setNotice(err.message || 'Could not place order. Please try again.');
@@ -681,9 +681,9 @@ export default function App() {
     const code = trackingCode.trim().toUpperCase();
     const phone = trackingPhone.trim();
 
-    if (!/^[0-9A-F]{8}$/.test(code)) {
+    if (!/^GL[0-9]{4,}$/.test(code)) {
       setTrackingOrder(null);
-      setNotice('Please enter the 8-character Order ID shown after checkout.');
+      setNotice('Please enter your order number, for example GL0001.');
       return;
     }
 
@@ -698,7 +698,7 @@ export default function App() {
     setNotice('');
 
     try {
-      const { data, error } = await supabase.rpc('track_customer_order', {
+      const { data, error } = await supabase.rpc('track_customer_order_by_code', {
         p_order_code: code,
         p_phone: phone
       });
@@ -1021,6 +1021,33 @@ export default function App() {
     }
   }
 
+  async function deleteCancelledOrder(order) {
+    if (order.status !== 'Cancelled') {
+      setNotice('Only cancelled orders can be deleted.');
+      return;
+    }
+
+    const orderNumber = order.order_code || order.id.slice(0, 8).toUpperCase();
+    if (!window.confirm(`Delete cancelled order ${orderNumber}? This cannot be undone. Delivered and other orders will not be affected. Stock will not be changed.`)) return;
+
+    setLoading(true);
+    setNotice('');
+    try {
+      const { data, error } = await supabase.rpc('delete_cancelled_order', {
+        p_order_id: order.id
+      });
+
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.message || 'Could not delete cancelled order.');
+      await loadOrders();
+      setNotice(`Cancelled order ${orderNumber} deleted. Its order number will not be reused.`);
+    } catch (err) {
+      setNotice(err.message || 'Could not delete cancelled order.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function updateStock(id, stock) {
     const value = Number(stock);
     if (!Number.isInteger(value) || value < 0) return;
@@ -1177,7 +1204,7 @@ export default function App() {
 
       setAdminTab('orders');
       setNotice(
-        `New order created successfully! Order number: ${order.id.slice(0, 8).toUpperCase()}. Stock updated successfully.`
+        `New order created successfully! Order number: ${order.order_code || order.id.slice(0, 8).toUpperCase()}.`
       );
     } catch (err) {
       setNotice(err.message || 'Could not create order.');
@@ -1405,17 +1432,17 @@ export default function App() {
           <div className="loginbox">
             <span className="eyebrow">GLAMOUR STORE</span>
             <h2>Track your order</h2>
-            <p>Enter the Order ID and the phone number used when placing your order.</p>
+            <p>Enter your GL order number and the phone number used when placing your order.</p>
 
             <form onSubmit={trackCustomerOrder}>
               <label>
                 Order ID
                 <input
                   required
-                  maxLength={8}
-                  placeholder="Example: A1B2C3D4"
+                  maxLength={12}
+                  placeholder="Example: GL0001"
                   value={trackingCode}
-                  onChange={e => setTrackingCode(e.target.value.toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 8))}
+                  onChange={e => setTrackingCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12))}
                 />
               </label>
               <label>
@@ -2062,7 +2089,7 @@ export default function App() {
                     orders.map(o => (
                       <div className="order" key={o.id}>
                         <div className="orderhead">
-                          <b>#{o.id.slice(0, 8).toUpperCase()} · {o.customer_name}</b>
+                          <b>#{o.order_code || o.id.slice(0, 8).toUpperCase()} · {o.customer_name}</b>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                             <button type="button" className="secondary" onClick={() => openOrderWhatsApp(o)}>
                               WhatsApp Customer
@@ -2070,6 +2097,11 @@ export default function App() {
                             <button type="button" className="secondary" onClick={() => printOrderReceipt(o)}>
                               Print / Save PDF
                             </button>
+                            {o.status === 'Cancelled' && (
+                              <button type="button" className="secondary" disabled={loading} onClick={() => deleteCancelledOrder(o)}>
+                                Delete Cancelled
+                              </button>
+                            )}
                             <select
                             value={o.status}
                             disabled={loading || o.status === 'Cancelled'}
