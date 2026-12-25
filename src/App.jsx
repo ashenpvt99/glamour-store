@@ -2132,11 +2132,25 @@ export default function App() {
                         })()}
 
                         <p style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                          <span>Phone 1: <b>{o.phone}</b></span>
-                          <button type="button" className="secondary" onClick={() => copyBankDetail(o.phone, `phone1-${o.id}`)}>Copy</button>
-                          {o.phone2 && <><span>Phone 2: <b>{o.phone2}</b></span><button type="button" className="secondary" onClick={() => copyBankDetail(o.phone2, `phone2-${o.id}`)}>Copy</button></>}
+                          <span>Phone 1: <b>{o.phone || '—'}</b></span>
+                          <button type="button" className="secondary" onClick={() => copyBankDetail(o.phone || '', `phone1-${o.id}`)}>
+                            {copiedBankField === `phone1-${o.id}` ? 'Copied!' : 'Copy Phone 1'}
+                          </button>
+                          {o.phone2 && (
+                            <>
+                              <span>Phone 2: <b>{o.phone2}</b></span>
+                              <button type="button" className="secondary" onClick={() => copyBankDetail(o.phone2, `phone2-${o.id}`)}>
+                                {copiedBankField === `phone2-${o.id}` ? 'Copied!' : 'Copy Phone 2'}
+                              </button>
+                            </>
+                          )}
                         </p>
-                        <p>{o.address}</p>
+                        <p style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                          <span><b>Address:</b> {o.address}</span>
+                          <button type="button" className="secondary" onClick={() => copyBankDetail(o.address || '', `address-${o.id}`)}>
+                            {copiedBankField === `address-${o.id}` ? 'Copied!' : 'Copy Address'}
+                          </button>
+                        </p>
                         <p>
                           Delivery: <b>{o.delivery_method === 'post' ? 'Post Office' : 'Courier'}</b>
                           {' '}({money(o.delivery_fee)}) · Payment:
