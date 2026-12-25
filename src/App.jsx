@@ -128,7 +128,7 @@ function printOrderReceipt(order) {
 </style></head><body><main class="receipt">
   <header class="brand"><h1>Glamour Store</h1><div class="muted">Customer Receipt</div></header>
   <section class="meta"><div><p><b>Receipt No:</b> ${escapeReceiptHtml(orderNumber)}</p><p><b>Date:</b> ${escapeReceiptHtml(dateTime.date)}</p><p><b>Time:</b> ${escapeReceiptHtml(dateTime.time)}</p></div>
-  <div><p><b>Customer:</b> ${escapeReceiptHtml(order.customer_name)}</p><p><b>Phone:</b> ${escapeReceiptHtml(order.phone)}</p><p><b>Address:</b> ${escapeReceiptHtml(order.address)}</p></div></section>
+  <div><p><b>Customer:</b> ${escapeReceiptHtml(order.customer_name)}</p><p><b>Phone 1:</b> ${escapeReceiptHtml(order.phone)}</p>${order.phone2 ? `<p><b>Phone 2:</b> ${escapeReceiptHtml(order.phone2)}</p>` : ''}<p><b>Address:</b> ${escapeReceiptHtml(order.address)}</p></div></section>
   <table><thead><tr><th>Product</th><th class="center">Qty</th><th class="right">Amount</th></tr></thead><tbody>${items}</tbody></table>
   <section class="totals">${itemDiscountTotal > 0 ? `<div class="totalrow"><span>Item discounts</span><b>-${money(itemDiscountTotal)}</b></div>` : ''}${Number(order.discount_amount || 0) > 0 ? `<div class="totalrow"><span>Discount (${escapeReceiptHtml(order.discount_name || 'Offer')})</span><b>-${money(order.discount_amount)}</b></div>` : ''}<div class="totalrow"><span>Delivery (${escapeReceiptHtml(deliveryName)})</span><b>${money(order.delivery_fee)}</b></div>
   <div class="totalrow"><span>Payment</span><b>${escapeReceiptHtml(paymentName)}</b></div>
@@ -169,6 +169,8 @@ function openOrderWhatsApp(order) {
     'Thank you for shopping with Glamour Store. Your order has been received successfully.',
     '',
     `Order ID: ${orderNumber}`,
+    `Phone 1: ${order.phone || ''}`,
+    ...(order.phone2 ? [`Phone 2: ${order.phone2}`] : []),
     'Items:',
     items || 'Order items',
     '',
@@ -244,7 +246,7 @@ export default function App() {
   };
 
   const [form, setForm] = useState({
-    name: '', phone: '', address: '',
+    name: '', phone: '', phone2: '', address: '',
     delivery: 'post', payment: 'cod', note: ''
   });
 
@@ -253,7 +255,7 @@ export default function App() {
   });
 
   const [manualForm, setManualForm] = useState({
-    name: '', phone: '', address: '',
+    name: '', phone: '', phone2: '', address: '',
     delivery: 'post', payment: 'cod', note: ''
   });
 
@@ -633,6 +635,7 @@ export default function App() {
         {
           customer_name: form.name,
           phone: form.phone,
+          phone2: form.phone2,
           address: form.address,
           delivery_method: form.delivery,
           delivery_fee: deliveryFee,
@@ -654,7 +657,7 @@ export default function App() {
       setCart([]);
       closeCheckout();
       setForm({
-        name: '', phone: '', address: '',
+        name: '', phone: '', phone2: '', address: '',
         delivery: 'post', payment: 'cod', note: ''
       });
 
@@ -1172,6 +1175,7 @@ export default function App() {
         {
           customer_name: manualForm.name,
           phone: manualForm.phone,
+          phone2: manualForm.phone2,
           address: manualForm.address,
           delivery_method: manualForm.delivery,
           delivery_fee: manualDeliveryFee,
@@ -1191,7 +1195,7 @@ export default function App() {
       );
 
       setManualForm({
-        name: '', phone: '', address: '',
+        name: '', phone: '', phone2: '', address: '',
         delivery: 'post', payment: 'cod', note: ''
       });
 
@@ -2087,65 +2091,70 @@ export default function App() {
                     <p className="muted">No orders yet.</p>
                   ) : (
                     orders.map(o => (
-                      <div className="order" key={o.id} style={{ padding: '16px', margin: '14px 0', border: '1px solid #ead8df', borderRadius: '16px', background: '#fff', boxShadow: '0 3px 12px rgba(80,35,55,0.06)' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '14px' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            <strong style={{ fontSize: '18px', color: '#71384f', overflowWrap: 'anywhere' }}>#{o.order_code || o.id.slice(0, 8).toUpperCase()}</strong>
-                            <strong style={{ fontSize: '17px', color: '#242024', overflowWrap: 'anywhere' }}>{o.customer_name}</strong>
-                          </div>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
-                            <button type="button" className="secondary" onClick={() => copyBankDetail(o.customer_name || '', `${o.id}-name`)} style={{ padding: '7px 10px', fontSize: '12px' }}>
-                              {copiedBankField === `${o.id}-name` ? 'Copied!' : 'Copy Name'}
+                      <div className="order" key={o.id}>
+                        <div className="orderhead">
+                          <b>#{o.order_code || o.id.slice(0, 8).toUpperCase()} · {o.customer_name}</b>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <button type="button" className="secondary" onClick={() => openOrderWhatsApp(o)}>
+                              WhatsApp Customer
                             </button>
-                            <button type="button" className="secondary" onClick={() => copyBankDetail(o.phone || '', `${o.id}-phone`)} style={{ padding: '7px 10px', fontSize: '12px' }}>
-                              {copiedBankField === `${o.id}-phone` ? 'Copied!' : 'Copy Phone'}
+                            <button type="button" className="secondary" onClick={() => printOrderReceipt(o)}>
+                              Print / Save PDF
                             </button>
-                            <button type="button" className="secondary" onClick={() => copyBankDetail(o.address || '', `${o.id}-address`)} style={{ padding: '7px 10px', fontSize: '12px' }}>
-                              {copiedBankField === `${o.id}-address` ? 'Copied!' : 'Copy Address'}
-                            </button>
-                          </div>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                            <button type="button" className="secondary" onClick={() => openOrderWhatsApp(o)}>WhatsApp Customer</button>
-                            <button type="button" className="secondary" onClick={() => printOrderReceipt(o)}>Print / Save PDF</button>
                             {o.status === 'Cancelled' && (
-                              <button type="button" className="secondary" disabled={loading} onClick={() => deleteCancelledOrder(o)} style={{ color: '#b42318', borderColor: '#e7a5a0' }}>
+                              <button type="button" className="secondary" disabled={loading} onClick={() => deleteCancelledOrder(o)}>
                                 Delete Cancelled
                               </button>
                             )}
-                          </div>
-                          <div>
-                            <select value={o.status} disabled={loading || o.status === 'Cancelled'} onChange={e => updateOrder(o.id, e.target.value)} style={{ width: '100%', maxWidth: '220px' }}>
-                              <option>New</option><option>Accepted</option><option>Packed</option><option>Dispatched</option><option>Delivered</option><option>Cancelled</option>
+                            <select
+                            value={o.status}
+                            disabled={loading || o.status === 'Cancelled'}
+                            onChange={e => updateOrder(o.id, e.target.value)}
+                          >
+                            <option>New</option>
+                            <option>Accepted</option>
+                            <option>Packed</option>
+                            <option>Dispatched</option>
+                            <option>Delivered</option>
+                            <option>Cancelled</option>
                             </select>
                           </div>
                         </div>
 
                         {(() => {
                           const orderDateTime = formatOrderDateTime(o.created_at);
-                          const rowStyle = { display: 'flex', flexDirection: 'column', gap: '3px', padding: '9px 11px', margin: '7px 0', borderRadius: '9px', background: '#fbf6f8', border: '1px solid #f0e4e9', overflowWrap: 'anywhere' };
-                          const labelStyle = { color: '#806b75', fontSize: '12px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em' };
-                          return <>
-                            <div style={rowStyle}><span style={labelStyle}><CalendarDays size={13} style={{ verticalAlign: 'middle', marginRight: '5px' }} />Order Date</span><b>{orderDateTime.date}</b></div>
-                            <div style={rowStyle}><span style={labelStyle}><Clock size={13} style={{ verticalAlign: 'middle', marginRight: '5px' }} />Order Time</span><b>{orderDateTime.time}</b></div>
-                            <div style={rowStyle}><span style={labelStyle}>Phone Number</span><b style={{ fontSize: '16px' }}>{o.phone}</b></div>
-                            <div style={rowStyle}><span style={labelStyle}>Delivery Address</span><b style={{ lineHeight: 1.45 }}>{o.address}</b></div>
-                            <div style={rowStyle}><span style={labelStyle}>Delivery Method</span><b>{o.delivery_method === 'post' ? 'Post Office' : 'Courier'} · {money(o.delivery_fee)}</b></div>
-                            <div style={rowStyle}><span style={labelStyle}>Payment Method</span><b>{o.payment_method === 'cod' ? 'Cash on Delivery (COD)' : 'Bank Transfer'}</b><span style={{ fontSize: '13px', color: '#6b5962' }}>{o.payment_status}</span></div>
-                            {Number(o.discount_amount || 0) > 0 && <div style={rowStyle}><span style={labelStyle}>Order Discount</span><b>{o.discount_name || 'Offer'} · -{money(o.discount_amount)}</b></div>}
-                            <div style={{ ...rowStyle, background: '#f5e8ee', borderColor: '#e7cbd7' }}><span style={labelStyle}>Order Total</span><strong style={{ fontSize: '20px', color: '#743b52' }}>{money(o.total)}</strong></div>
-                          </>;
+                          return (
+                            <p style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
+                              <span><CalendarDays size={14} style={{ verticalAlign: 'middle', marginRight: '5px' }} />Date: <b>{orderDateTime.date}</b></span>
+                              <span><Clock size={14} style={{ verticalAlign: 'middle', marginRight: '5px' }} />Time: <b>{orderDateTime.time}</b></span>
+                            </p>
+                          );
                         })()}
 
-                        <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #eee2e7' }}>
-                          <strong style={{ display: 'block', marginBottom: '7px' }}>Order Items</strong>
-                          {(o.order_items || []).map(i => {
-                            const itemDiscount = Math.max(0, Number(i.discount_amount || 0));
-                            return <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', padding: '6px 0', borderBottom: '1px dashed #eee2e7', fontSize: '13px' }}>
-                              <span style={{ flex: 1, overflowWrap: 'anywhere' }}>{i.product_name} × {i.quantity}{itemDiscount > 0 ? ` (discount -${money(itemDiscount)})` : ''}</span>
-                              <b style={{ whiteSpace: 'nowrap' }}>{money(Math.max(0, Number(i.line_total || 0) - itemDiscount))}</b>
-                            </div>;
-                          })}
-                        </div>
+                        <p style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                          <span>Phone 1: <b>{o.phone}</b></span>
+                          <button type="button" className="secondary" onClick={() => copyBankDetail(o.phone, `phone1-${o.id}`)}>Copy</button>
+                          {o.phone2 && <><span>Phone 2: <b>{o.phone2}</b></span><button type="button" className="secondary" onClick={() => copyBankDetail(o.phone2, `phone2-${o.id}`)}>Copy</button></>}
+                        </p>
+                        <p>{o.address}</p>
+                        <p>
+                          Delivery: <b>{o.delivery_method === 'post' ? 'Post Office' : 'Courier'}</b>
+                          {' '}({money(o.delivery_fee)}) · Payment:
+                          {' '}<b>{o.payment_method === 'cod' ? 'COD' : 'Bank Transfer'}</b>
+                        </p>
+                        {Number(o.discount_amount || 0) > 0 && <p>Discount: <b>{o.discount_name || 'Offer'} (-{money(o.discount_amount)})</b></p>}
+                        <p>Total: <b>{money(o.total)}</b> · {o.payment_status}</p>
+
+                        {(o.order_items || []).map(i => {
+                          const itemDiscount = Math.max(0, Number(i.discount_amount || 0));
+                          return (
+                            <small key={i.id}>
+                              {i.product_name} × {i.quantity} — {money(Math.max(0, Number(i.line_total || 0) - itemDiscount))}
+                              {itemDiscount > 0 ? ` (discount -${money(itemDiscount)})` : ''}
+                              <br />
+                            </small>
+                          );
+                        })}
                       </div>
                     ))
                   )}
@@ -2170,6 +2179,12 @@ export default function App() {
                       placeholder="Customer phone number"
                       value={manualForm.phone}
                       onChange={e => setManualForm({ ...manualForm, phone: e.target.value })}
+                    />
+                    <input
+                      type="tel"
+                      placeholder="Second phone number (optional)"
+                      value={manualForm.phone2}
+                      onChange={e => setManualForm({ ...manualForm, phone2: e.target.value })}
                     />
                     <textarea
                       required
@@ -2457,6 +2472,12 @@ export default function App() {
                     placeholder="Phone number"
                     value={form.phone}
                     onChange={e => setForm({ ...form, phone: e.target.value })}
+                  />
+                  <input
+                    type="tel"
+                    placeholder="Second phone number (optional)"
+                    value={form.phone2}
+                    onChange={e => setForm({ ...form, phone2: e.target.value })}
                   />
                   <textarea
                     required
