@@ -2151,24 +2151,81 @@ export default function App() {
                             {copiedBankField === `address-${o.id}` ? 'Copied!' : 'Copy Address'}
                           </button>
                         </p>
-                        <p>
+                        <div style={{
+                          margin: '14px 0',
+                          padding: '12px',
+                          border: '1px solid #eadde2',
+                          borderRadius: '10px',
+                          background: '#fffafc'
+                        }}>
+                          <b style={{
+                            display: 'block',
+                            marginBottom: '9px',
+                            fontSize: '12px',
+                            letterSpacing: '0.08em',
+                            color: '#945c70'
+                          }}>ORDER ITEMS</b>
+                          {(o.order_items || []).length === 0 ? (
+                            <small className="muted">No item details available.</small>
+                          ) : (
+                            <div style={{ display: 'grid', gap: '8px' }}>
+                              {(o.order_items || []).map((i, index) => {
+                                const itemDiscount = Math.max(0, Number(i.discount_amount || 0));
+                                return (
+                                  <div
+                                    key={i.id || `${o.id}-item-${index}`}
+                                    style={{
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'flex-start',
+                                      gap: '12px',
+                                      flexWrap: 'wrap',
+                                      paddingBottom: '8px',
+                                      borderBottom: index === (o.order_items || []).length - 1 ? 'none' : '1px solid #f0e6ea'
+                                    }}
+                                  >
+                                    <div style={{ minWidth: 0, flex: '1 1 180px' }}>
+                                      <b style={{ display: 'block', overflowWrap: 'anywhere' }}>
+                                        {i.product_name || 'Product'}
+                                      </b>
+                                      <small style={{ color: '#6b5961' }}>Qty: {Number(i.quantity || 0)}</small>
+                                    </div>
+                                    <div style={{ textAlign: 'right', flex: '0 0 auto' }}>
+                                      <b>{money(Math.max(0, Number(i.line_total || 0) - itemDiscount))}</b>
+                                      {itemDiscount > 0 && (
+                                        <small style={{ display: 'block', color: '#16803c' }}>
+                                          Discount: -{money(itemDiscount)}
+                                        </small>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+
+                        <p style={{ margin: '10px 0' }}>
                           Delivery: <b>{o.delivery_method === 'post' ? 'Post Office' : 'Courier'}</b>
                           {' '}({money(o.delivery_fee)}) · Payment:
                           {' '}<b>{o.payment_method === 'cod' ? 'COD' : 'Bank Transfer'}</b>
                         </p>
-                        {Number(o.discount_amount || 0) > 0 && <p>Discount: <b>{o.discount_name || 'Offer'} (-{money(o.discount_amount)})</b></p>}
-                        <p>Total: <b>{money(o.total)}</b> · {o.payment_status}</p>
-
-                        {(o.order_items || []).map(i => {
-                          const itemDiscount = Math.max(0, Number(i.discount_amount || 0));
-                          return (
-                            <small key={i.id}>
-                              {i.product_name} × {i.quantity} — {money(Math.max(0, Number(i.line_total || 0) - itemDiscount))}
-                              {itemDiscount > 0 ? ` (discount -${money(itemDiscount)})` : ''}
-                              <br />
-                            </small>
-                          );
-                        })}
+                        {Number(o.discount_amount || 0) > 0 && (
+                          <p style={{ margin: '8px 0' }}>
+                            Discount: <b>{o.discount_name || 'Offer'} (-{money(o.discount_amount)})</b>
+                          </p>
+                        )}
+                        <p style={{
+                          margin: '12px 0 0',
+                          paddingTop: '10px',
+                          borderTop: '1px solid #eadde2',
+                          fontSize: '16px'
+                        }}>
+                          <b>TOTAL: {money(o.total)}</b>
+                          <span style={{ marginLeft: '8px', fontSize: '13px', fontWeight: 500, color: '#6b5961' }}>
+                            · {o.payment_status}
+                          </span>
+                        </p>
                       </div>
                     ))
                   )}
